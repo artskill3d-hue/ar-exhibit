@@ -12,7 +12,7 @@ const DEFAULTS = {
   accent: "#ffbe50",
   autoStart: true,
   imageTargetSrc: "assets/targets/targets.mind",
-  dome: { enabled: false, background: "#070a14", objects: [] },
+  dome: { enabled: false, useCamera: true, background: "#070a14", objects: [] },
   targets: [],
 };
 

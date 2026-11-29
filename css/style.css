@@ -403,6 +403,17 @@ a-scene {
   padding: 6px 0;
 }
 
+/* живая камера как фон купола */
+.dome-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  background: #000;
+}
+
 .ios-hint {
   position: absolute;
   left: 50%;
