@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080a18">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffbe50'/%3E%3C/svg%3E">
   <title>Оживи экспонат — AR-гид</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=mx1vcdi7">
 </head>
 <body>
 
@@ -58,7 +58,7 @@
   <!-- ==================== AR-СЦЕНА ==================== -->
   <a-scene
     id="scene"
-    mindar-image="imageTargetSrc: assets/targets/targets.mind; autoStart: false; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; missTolerance: 10; warmupTolerance: 5; uiLoading: no; uiScanning: no; uiError: no;"
+    mindar-image="imageTargetSrc: assets/targets/targets.mind?v=mx1vcdi7; autoStart: false; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; missTolerance: 10; warmupTolerance: 5; uiLoading: no; uiScanning: no; uiError: no;"
     color-space="sRGB"
     renderer="antialias: true; colorManagement: true; alpha: true; logarithmicDepthBuffer: false; maxCanvasWidth: 1920; maxCanvasHeight: 1920;"
     vr-mode-ui="enabled: false"
@@ -73,6 +73,6 @@
   <script src="https://cdn.jsdelivr.net/npm/aframe@1.7.1/dist/aframe-master.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=mx1vcdi7"></script>
 </body>
 </html>
