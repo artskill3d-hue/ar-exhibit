@@ -3,9 +3,9 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx1zh5pa";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1zh5pa";
-import { createDome } from "./dome.js?v=mx1zh5pa";
+import { loadContent, applyTheme } from "./content.js?v=mx207195";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx207195";
+import { createDome } from "./dome.js?v=mx207195";
 
 const scene = document.getElementById("scene");
 
@@ -125,22 +125,23 @@ function startGyro() {
 }
 
 async function enableGyro() {
-  if (gyro.listening) return;
+  if (gyro.listening) return true;
 
   const DOE = window.DeviceOrientationEvent;
-  if (!DOE) return;
+  if (!DOE) return false;
 
   // iOS спрашивает разрешение только по жесту
   if (typeof DOE.requestPermission === "function") {
     try {
       const state = await DOE.requestPermission();
-      if (state !== "granted") return;
+      if (state !== "granted") return false;
     } catch {
-      return;
+      return false;
     }
   }
 
   startGyro();
+  return true;
 }
 
 /* ---------- 360°-купол ---------- */
@@ -402,6 +403,9 @@ const isIOS =
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+// ?ios=1 — проверить iOS-ветку на компьютере (отладка)
+const isIOSLike = isIOS || new URLSearchParams(location.search).has("ios");
+
 function fullscreenAvailable() {
   return !isStandalone && Boolean(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 }
@@ -468,6 +472,11 @@ scene.addEventListener("arReady", () => {
   window.__arReadyMs = state.arReadyMs;
   clearTimeout(state.readyTimer);
 
+  // разрешения получены — при следующем открытии стартуем сразу
+  try {
+    localStorage.setItem("ar-perms-ok", "1");
+  } catch {}
+
   setProgress(1);
   ui.start.classList.add("hidden");
   ui.loading.classList.add("hidden");
@@ -521,7 +530,23 @@ if (typeof window.DeviceOrientationEvent !== "undefined" && typeof window.Device
   enableGyro();
 }
 
+// iOS: камеру и датчики нельзя запросить одним системным окном.
+// Поэтому на первом визите показываем экран с одной кнопкой: она запускает
+// оба запроса (сначала датчики, затем камеру), после чего разрешения
+// запоминаются и приложение стартует само.
+const permissionsPending = isIOSLike && localStorage.getItem("ar-perms-ok") !== "1";
+
+if (permissionsPending) {
+  ui.startBtn.textContent = "Разрешить и начать";
+
+  const sub = ui.start.querySelector(".sub");
+  if (sub) {
+    sub.textContent =
+      "Появятся два системных запроса: камера и датчики движения. Это требование iOS — объединить их нельзя.";
+  }
+}
+
 // камера запускается сама, если в контенте не выключен автозапуск
 // ?manual=1 — принудительно показать стартовый экран (отладка)
 const forceManual = new URLSearchParams(location.search).has("manual");
-if (CONTENT.autoStart !== false && !forceManual) start(true);
+if (CONTENT.autoStart !== false && !forceManual && !permissionsPending) start(true);
