@@ -6,7 +6,9 @@
   "autoStart": true,
   "sticky": false,
   "stickyTimeout": 0,
-  "imageTargetSrc": "assets/targets/targets.mind?v=mx1xjogl",
+  "gyroBridge": true,
+  "gyroBridgeMs": 1500,
+  "imageTargetSrc": "assets/targets/targets.mind?v=mx1y25fr",
   "targets": [
     {
       "id": "duck",

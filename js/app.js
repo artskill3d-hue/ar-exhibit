@@ -3,8 +3,8 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx1xjogl";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1xjogl";
+import { loadContent, applyTheme } from "./content.js?v=mx1y25fr";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1y25fr";
 
 const scene = document.getElementById("scene");
 
@@ -69,6 +69,155 @@ function applyContent() {
   if (sub && CONTENT.subtitle) sub.textContent = CONTENT.subtitle;
 
   if (CONTENT.hint) ui.hint.lastChild.textContent = ` ${CONTENT.hint}`;
+}
+
+/* ---------- гироскоп: мостик при потере маркера ---------- */
+
+const THREE = window.AFRAME.THREE;
+
+const gyro = {
+  q: null,          // ориентация камеры (в конвенции three.js)
+  at: 0,            // когда пришло последнее событие
+  listening: false,
+  available: false,
+};
+
+// для диагностики на устройстве: window.__arGyro
+window.__arGyro = gyro;
+
+// переводим углы устройства в кватернион камеры так же,
+// как это делает трёхмерный DeviceOrientationControls
+const _zee = new THREE.Vector3(0, 0, 1);
+const _euler = new THREE.Euler();
+const _q0 = new THREE.Quaternion();
+const _q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2); // -90° по X
+
+function deviceQuaternion(alpha, beta, gamma, orient) {
+  _euler.set(beta, alpha, -gamma, "YXZ");
+  const q = new THREE.Quaternion().setFromEuler(_euler);
+  q.multiply(_q1);
+  q.multiply(_q0.setFromAxisAngle(_zee, -orient));
+  return q;
+}
+
+function startGyro() {
+  if (gyro.listening) return;
+  gyro.listening = true;
+
+  window.addEventListener(
+    "deviceorientation",
+    (event) => {
+      if (event.alpha === null && event.beta === null && event.gamma === null) return;
+
+      const angle = screen.orientation?.angle ?? window.orientation ?? 0;
+      gyro.q = deviceQuaternion(
+        THREE.MathUtils.degToRad(event.alpha || 0),
+        THREE.MathUtils.degToRad(event.beta || 0),
+        THREE.MathUtils.degToRad(event.gamma || 0),
+        (angle * Math.PI) / 180
+      );
+      gyro.at = performance.now();
+      gyro.available = true;
+    },
+    true
+  );
+}
+
+async function enableGyro() {
+  if (gyro.listening || CONTENT.gyroBridge !== true) return;
+
+  const DOE = window.DeviceOrientationEvent;
+  if (!DOE) return;
+
+  // iOS спрашивает разрешение только по жесту
+  if (typeof DOE.requestPermission === "function") {
+    try {
+      const state = await DOE.requestPermission();
+      if (state !== "granted") return;
+    } catch {
+      return;
+    }
+  }
+
+  startGyro();
+}
+
+/**
+ * Мостик: пока маркер виден, запоминаем позу объекта и ориентацию телефона.
+ * Когда маркер потерян — каждый кадр поворачиваем объект по гироскопу,
+ * чтобы он остался на том же месте в комнате (а не прилип к экрану).
+ * Через N мс — скрываем.
+ *
+ * Важно: MindAR после потери маркера перестаёт присылать обновления,
+ * поэтому обновлять позу приходится своим requestAnimationFrame-циклом.
+ */
+const frozen = new Set();
+let bridgeRAF = 0;
+window.__arFrozen = frozen;
+
+function bridgeTick() {
+  const now = performance.now();
+  const windowMs = Number(CONTENT.gyroBridgeMs) || 0;
+
+  frozen.forEach((state) => {
+    const fresh = gyro.q && now - gyro.at < 400;
+
+    if (!fresh || !windowMs || now - state.lostAt > windowMs) {
+      frozen.delete(state);
+      state.original(null); // вернуть «невидимость» — сработает targetLost
+      return;
+    }
+
+    // поворот камеры с момента потери: R = Q_new^-1 * Q_old
+    const rotation = gyro.q.clone().invert().multiply(state.qLost);
+    const bridged = new THREE.Matrix4().makeRotationFromQuaternion(rotation);
+    bridged.multiply(new THREE.Matrix4().fromArray(state.last));
+    state.original(bridged.elements);
+  });
+
+  bridgeRAF = frozen.size ? requestAnimationFrame(bridgeTick) : 0;
+}
+
+function attachBridge(anchor) {
+  if (CONTENT.gyroBridge !== true || CONTENT.sticky === true) return;
+
+  const setup = () => {
+    const comp = anchor.components["mindar-image-target"];
+    if (!comp || comp.__bridgeAttached) return;
+
+    const original = comp.updateWorldMatrix.bind(comp);
+    const state = {
+      original,
+      last: null,
+      qLost: null,
+      lostAt: 0,
+    };
+
+    comp.updateWorldMatrix = (matrix) => {
+      if (matrix) {
+        state.last = new Float32Array(matrix);
+        state.qLost = gyro.q ? gyro.q.clone() : null;
+        state.lostAt = 0;
+        frozen.delete(state);
+        return original(matrix);
+      }
+
+      const windowMs = Number(CONTENT.gyroBridgeMs) || 0;
+      if (!state.last || !windowMs) return original(matrix);
+
+      state.lostAt = performance.now();
+      frozen.add(state);
+      if (!bridgeRAF) bridgeRAF = requestAnimationFrame(bridgeTick);
+
+      // MindAR умножает переданную матрицу на месте, поэтому отдаём копию
+      return original(new Float32Array(state.last));
+    };
+
+    comp.__bridgeAttached = true;
+  };
+
+  setup();
+  if (!anchor.hasLoaded) anchor.addEventListener("loaded", setup, { once: true });
 }
 
 /* ---------- закрепление контента ---------- */
@@ -178,6 +327,7 @@ function buildTargets() {
     scene.appendChild(anchor);
 
     anchor._layers = layers;
+    attachBridge(anchor);
     attachSticky(anchor);
   });
 }
@@ -380,6 +530,7 @@ function setupFullscreen() {
     "pointerdown",
     () => {
       unlockAudio();
+      enableGyro();
       if (!document.fullscreenElement && !document.webkitFullscreenElement) enterFullscreen();
     },
     { once: true }
@@ -440,7 +591,10 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------- кнопки ---------- */
 
-ui.startBtn.addEventListener("click", () => start(false));
+ui.startBtn.addEventListener("click", () => {
+  enableGyro();
+  start(false);
+});
 ui.retryBtn.addEventListener("click", () => location.reload());
 ui.resetBtn.addEventListener("click", resetSticky);
 
@@ -454,6 +608,11 @@ buildTargets();
 ui.startBtn.disabled = false;
 
 setupFullscreen();
+
+// на Android и десктопе датчики доступны без жеста; на iOS ждём нажатия
+if (typeof window.DeviceOrientationEvent !== "undefined" && typeof window.DeviceOrientationEvent.requestPermission !== "function") {
+  enableGyro();
+}
 
 // камера запускается сама, если в контенте не выключен автозапуск
 // ?manual=1 — принудительно показать стартовый экран (отладка)

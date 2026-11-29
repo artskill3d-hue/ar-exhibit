@@ -13,6 +13,8 @@ const DEFAULTS = {
   autoStart: true,
   sticky: false,
   stickyTimeout: 0,
+  gyroBridge: true,
+  gyroBridgeMs: 1500,
   imageTargetSrc: "assets/targets/targets.mind",
   targets: [],
 };
