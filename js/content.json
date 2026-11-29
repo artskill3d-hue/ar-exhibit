@@ -4,7 +4,7 @@
   "hint": "Наведите камеру на плакат",
   "accent": "#ffbe50",
   "autoStart": true,
-  "imageTargetSrc": "assets/targets/targets.mind?v=mx21i70w",
+  "imageTargetSrc": "assets/targets/targets.mind?v=mx22fdpw",
   "dome": {
     "enabled": true,
     "useCamera": true,

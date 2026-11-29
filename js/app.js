@@ -3,9 +3,9 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx21i70w";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx21i70w";
-import { createDome } from "./dome.js?v=mx21i70w";
+import { loadContent, applyTheme } from "./content.js?v=mx22fdpw";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx22fdpw";
+import { createDome } from "./dome.js?v=mx22fdpw";
 
 const scene = document.getElementById("scene");
 
