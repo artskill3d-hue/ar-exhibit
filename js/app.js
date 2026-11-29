@@ -3,9 +3,9 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx21cyqa";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx21cyqa";
-import { createDome } from "./dome.js?v=mx21cyqa";
+import { loadContent, applyTheme } from "./content.js?v=mx21i70w";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx21i70w";
+import { createDome } from "./dome.js?v=mx21i70w";
 
 const scene = document.getElementById("scene");
 
@@ -113,7 +113,9 @@ function startGyro() {
   window.addEventListener(
     "deviceorientation",
     (event) => {
-      if (event.alpha === null && event.beta === null && event.gamma === null) return;
+      // без разрешения iOS отдаёт события с пустыми полями — такие не считаем
+      if (event.alpha === null || event.beta === null || event.gamma === null) return;
+      if (event.alpha === undefined || event.beta === undefined || event.gamma === undefined) return;
 
       const angle = screen.orientation?.angle ?? window.orientation ?? 0;
       gyro.q = deviceQuaternion(
@@ -194,21 +196,21 @@ function waitForOrientation(timeout = 800) {
 async function enterDome() {
   if (!CONTENT.dome?.enabled || dome.active) return;
 
-  // если события датчика уже идут (разрешение дано ранее) — не спрашиваем
-  startGyro();
-  let ok = await waitForOrientation(400);
+  let ok = false;
 
-  if (!ok) {
-    // на iOS разрешение можно просить только по нажатию
-    ok = isIOSLike ? await askMotionPermission() : await enableGyro();
+  if (isIOSLike) {
+    // разрешение уже давали в этой сессии — окно не нужно
+    ok = gyro.permitted ? await enableGyro() : await askMotionPermission();
+    if (ok) ok = await waitForOrientation(800);
+  } else {
+    ok = await enableGyro();
+    if (ok) ok = await waitForOrientation(600);
   }
-
-  if (ok) ok = await waitForOrientation(700);
 
   enterDomeNow();
 
-  // если датчики не поднялись — даём кнопку, чтобы включить их на месте
-  ui.gyroBtn.classList.toggle("hidden", ok);
+  // датчики не поднялись — даём кнопку, чтобы включить их на месте
+  ui.gyroBtn.classList.toggle("hidden", Boolean(ok && gyro.q));
 }
 
 function enterDomeNow() {
@@ -569,7 +571,14 @@ ui.domeExit.addEventListener("click", exitDome);
 
 ui.gyroBtn.addEventListener("click", async () => {
   const granted = await enableGyro();
-  if (!granted) return;
+
+  if (!granted) {
+    ui.gyroBtn.textContent = "Разрешите в настройках Safari";
+    setTimeout(() => {
+      ui.gyroBtn.textContent = "Включить датчики";
+    }, 4000);
+    return;
+  }
 
   const started = await waitForOrientation(800);
   if (started && dome.active) {
