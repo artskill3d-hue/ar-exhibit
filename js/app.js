@@ -289,3 +289,7 @@ ui.retryBtn.addEventListener("click", () => location.reload());
 
 applyContent();
 buildTargets();
+
+// кнопка активна только когда контент загружен и цели собраны,
+// иначе на медленной сети нажатие уходит «в пустоту»
+ui.startBtn.disabled = false;

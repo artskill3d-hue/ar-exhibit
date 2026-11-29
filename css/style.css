@@ -137,6 +137,13 @@ a-scene {
   box-shadow: 0 6px 18px rgba(255, 190, 80, 0.22);
 }
 
+.btn:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: default;
+  transform: none;
+}
+
 .fine {
   margin: 0;
   font-size: 12.5px;
