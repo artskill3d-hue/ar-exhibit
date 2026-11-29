@@ -147,10 +147,12 @@ AFRAME.registerComponent("auto-animate", {
       if (this.mixer && this.playing) this.mixer.update(dt / 1000);
     };
   },
-  play() {
+  // имена не play/pause: их вызывает сам A-Frame при старте сцены
+  startAnimation() {
     this.playing = true;
   },
-  pause() {
+
+  stopAnimation() {
     this.playing = false;
   },
 });
@@ -219,7 +221,9 @@ AFRAME.registerComponent("overlay-video", {
     video.addEventListener("loadeddata", resize);
   },
 
-  play() {
+  // ВАЖНО: методы нельзя называть play/pause — A-Frame вызывает их
+  // у компонентов при старте сцены, и видео включалось бы само.
+  startVideo() {
     if (!this.video) return;
     // видео грузится только здесь — при первом появлении маркера
     if (this.video.readyState === 0) this.video.load();
@@ -227,7 +231,7 @@ AFRAME.registerComponent("overlay-video", {
     if (p && p.catch) p.catch(() => {});
   },
 
-  pause() {
+  stopVideo() {
     if (this.video) this.video.pause();
   },
 
@@ -487,7 +491,7 @@ AFRAME.registerComponent("overlay-audio", {
             this.sound.setBuffer(buffer);
             this.sound.setLoop(this.data.loop);
             this.sound.setVolume(this.data.volume);
-            if (this._wantsPlay) this.play();
+            if (this._wantsPlay) this.startAudio();
           },
           undefined,
           (err) => console.warn("[ar] не загрузился звук", this.data.src, err)
@@ -496,14 +500,15 @@ AFRAME.registerComponent("overlay-audio", {
       .catch(() => {});
   },
 
-  play() {
+  // имена не play/pause: их вызывает сам A-Frame при старте сцены
+  startAudio() {
     this._wantsPlay = true;
     if (!this.sound || !this.sound.buffer) return;
     if (this.sound.isPlaying) this.sound.stop();
     this.sound.play();
   },
 
-  pause() {
+  stopAudio() {
     this._wantsPlay = false;
     if (this.sound && this.sound.isPlaying) this.sound.pause();
   },

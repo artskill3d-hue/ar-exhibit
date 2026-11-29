@@ -3,7 +3,7 @@
    Один тип слоя = один компонент ниже.
    ============================================================ */
 
-import "./components.js?v=mx1wnoe5";
+import "./components.js?v=mx1wud3y";
 
 /**
  * @param {object} layer описание слоя из content.js
@@ -85,13 +85,13 @@ function findComponent(el, name) {
 export function playLayer(el) {
   switch (el.dataset.layerType) {
     case "video":
-      findComponent(el, "overlay-video")?.play();
+      findComponent(el, "overlay-video")?.startVideo();
       break;
     case "audio":
-      findComponent(el, "overlay-audio")?.play();
+      findComponent(el, "overlay-audio")?.startAudio();
       break;
     case "model":
-      findComponent(el, "auto-animate")?.play();
+      findComponent(el, "auto-animate")?.startAnimation();
       break;
   }
 }
@@ -99,13 +99,13 @@ export function playLayer(el) {
 export function pauseLayer(el) {
   switch (el.dataset.layerType) {
     case "video":
-      findComponent(el, "overlay-video")?.pause();
+      findComponent(el, "overlay-video")?.stopVideo();
       break;
     case "audio":
-      findComponent(el, "overlay-audio")?.pause();
+      findComponent(el, "overlay-audio")?.stopAudio();
       break;
     case "model":
-      findComponent(el, "auto-animate")?.pause();
+      findComponent(el, "auto-animate")?.stopAnimation();
       break;
   }
 }
