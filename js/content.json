@@ -3,7 +3,8 @@
   "subtitle": "Наведите камеру телефона на плакат рядом с экспонатом — поверх него появятся 3D-объект, видео и подписи.",
   "hint": "Наведите камеру на плакат",
   "accent": "#ffbe50",
-  "imageTargetSrc": "assets/targets/targets.mind?v=mx1vdpj0",
+  "autoStart": true,
+  "imageTargetSrc": "assets/targets/targets.mind?v=mx1vro65",
   "targets": [
     {
       "id": "duck",

@@ -10,6 +10,7 @@ const DEFAULTS = {
   subtitle: "Наведите камеру на плакат рядом с экспонатом",
   hint: "Наведите камеру на плакат",
   accent: "#ffbe50",
+  autoStart: true,
   imageTargetSrc: "assets/targets/targets.mind",
   targets: [],
 };

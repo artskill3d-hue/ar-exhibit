@@ -3,8 +3,8 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx1vdpj0";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1vdpj0";
+import { loadContent, applyTheme } from "./content.js?v=mx1vro65";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1vro65";
 
 const scene = document.getElementById("scene");
 
@@ -20,6 +20,9 @@ const ui = {
   toast: document.getElementById("toast"),
   startBtn: document.getElementById("start-btn"),
   retryBtn: document.getElementById("retry-btn"),
+  fsBtn: document.getElementById("fs-btn"),
+  iosHint: document.getElementById("ios-hint"),
+  iosHintClose: document.getElementById("ios-hint-close"),
 };
 
 const state = {
@@ -218,9 +221,10 @@ function unlockAudio() {
 
 /* ---------- запуск ---------- */
 
-async function start() {
+async function start(auto = false) {
   if (state.started) return;
   state.started = true;
+  ui.start.classList.add("hidden");
   showScreen("loading");
   setProgress(0.04);
   ui.loadingText.textContent = "Загружаем маркеры…";
@@ -245,8 +249,83 @@ async function start() {
       if (!state.arReady) fail(new Error("AR не запустился за 20 секунд"));
     }, 20000);
   } catch (error) {
+    const reason = String(error?.name || "") + " " + String(error?.message || "");
+    // Автозапуск мог не сработать, потому что браузеру нужен жест.
+    // В этом случае показываем экран с кнопкой, а не ошибку.
+    if (auto && /NotAllowed|Permission/i.test(reason)) {
+      state.started = false;
+      showScreen("start");
+      ui.startBtn.disabled = false;
+      return;
+    }
     fail(error);
   }
+}
+
+/* ---------- полный экран ---------- */
+
+const isStandalone =
+  window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+const isIOS =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+function fullscreenAvailable() {
+  return !isStandalone && Boolean(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+}
+
+function enterFullscreen() {
+  const el = document.documentElement;
+  const call = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!call) return;
+  try {
+    const result = call.call(el, { navigationUI: "hide" });
+    if (result && typeof result.catch === "function") result.catch(() => {});
+  } catch {
+    return;
+  }
+  if (screen.orientation?.lock) screen.orientation.lock("portrait").catch(() => {});
+}
+
+function updateFullscreenButton() {
+  const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  ui.fsBtn.classList.toggle("hidden", !fullscreenAvailable() || active);
+}
+
+function setupFullscreen() {
+  if (!fullscreenAvailable()) return;
+
+  ui.fsBtn.addEventListener("click", enterFullscreen);
+  document.addEventListener("fullscreenchange", updateFullscreenButton);
+  document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+  updateFullscreenButton();
+
+  // первый тап по странице — самый надёжный способ получить полный экран
+  document.addEventListener(
+    "pointerdown",
+    () => {
+      unlockAudio();
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) enterFullscreen();
+    },
+    { once: true }
+  );
+
+  // и пробуем сразу: в некоторых браузерах это разрешено без жеста
+  setTimeout(() => {
+    if (!document.fullscreenElement) enterFullscreen();
+  }, 400);
+}
+
+function maybeShowIosHint() {
+  if (!isIOS || isStandalone) return;
+  if (localStorage.getItem("ar-ios-hint") === "1") return;
+
+  ui.iosHint.classList.remove("hidden");
+  ui.iosHintClose.addEventListener("click", () => {
+    ui.iosHint.classList.add("hidden");
+    localStorage.setItem("ar-ios-hint", "1");
+  });
 }
 
 /* ---------- события сцены ---------- */
@@ -260,6 +339,9 @@ scene.addEventListener("arReady", () => {
   ui.loading.classList.add("hidden");
   ui.error.classList.add("hidden");
   ui.hud.classList.remove("hidden");
+
+  updateFullscreenButton();
+  maybeShowIosHint();
 
   // если плакат не нашли за 15 секунд — подсказываем, что делать
   clearTimeout(state.hintTimer);
@@ -282,7 +364,7 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------- кнопки ---------- */
 
-ui.startBtn.addEventListener("click", start);
+ui.startBtn.addEventListener("click", () => start(false));
 ui.retryBtn.addEventListener("click", () => location.reload());
 
 /* ---------- инициализация ---------- */
@@ -293,3 +375,10 @@ buildTargets();
 // кнопка активна только когда контент загружен и цели собраны,
 // иначе на медленной сети нажатие уходит «в пустоту»
 ui.startBtn.disabled = false;
+
+setupFullscreen();
+
+// камера запускается сама, если в контенте не выключен автозапуск
+// ?manual=1 — принудительно показать стартовый экран (отладка)
+const forceManual = new URLSearchParams(location.search).has("manual");
+if (CONTENT.autoStart !== false && !forceManual) start(true);
