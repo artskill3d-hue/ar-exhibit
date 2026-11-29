@@ -11,6 +11,8 @@ const DEFAULTS = {
   hint: "Наведите камеру на плакат",
   accent: "#ffbe50",
   autoStart: true,
+  sticky: true,
+  stickyTimeout: 0,
   imageTargetSrc: "assets/targets/targets.mind",
   targets: [],
 };

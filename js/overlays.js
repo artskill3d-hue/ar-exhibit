@@ -3,7 +3,7 @@
    Один тип слоя = один компонент ниже.
    ============================================================ */
 
-import "./components.js?v=mx1wud3y";
+import "./components.js?v=mx1x8mgm";
 
 /**
  * @param {object} layer описание слоя из content.js

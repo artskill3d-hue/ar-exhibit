@@ -321,6 +321,10 @@ a-scene {
   transform: scale(0.94);
 }
 
+.hud-btn--left {
+  right: calc(66px + env(safe-area-inset-right, 0px));
+}
+
 .ios-hint {
   position: absolute;
   left: 50%;

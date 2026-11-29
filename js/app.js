@@ -3,8 +3,8 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx1wud3y";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1wud3y";
+import { loadContent, applyTheme } from "./content.js?v=mx1x8mgm";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1x8mgm";
 
 const scene = document.getElementById("scene");
 
@@ -21,6 +21,7 @@ const ui = {
   startBtn: document.getElementById("start-btn"),
   retryBtn: document.getElementById("retry-btn"),
   fsBtn: document.getElementById("fs-btn"),
+  resetBtn: document.getElementById("reset-btn"),
   iosHint: document.getElementById("ios-hint"),
   iosHintClose: document.getElementById("ios-hint-close"),
 };
@@ -70,6 +71,71 @@ function applyContent() {
   if (CONTENT.hint) ui.hint.lastChild.textContent = ` ${CONTENT.hint}`;
 }
 
+/* ---------- закрепление контента ---------- */
+
+/**
+ * «Липкий» режим: пока маркер виден — контент привязан к плакату.
+ * Когда маркер потерян — MindAR пытается спрятать объект (передаёт null),
+ * мы вместо этого подставляем последнюю известную матрицу, и контент
+ * остаётся на экране и продолжает анимироваться.
+ */
+function attachSticky(anchor) {
+  if (CONTENT.sticky !== true) return;
+
+  const setup = () => {
+    const comp = anchor.components["mindar-image-target"];
+    if (!comp || comp.__stickyAttached) return;
+
+    const original = comp.updateWorldMatrix.bind(comp);
+    let last = null;
+    let lostAt = 0;
+
+    comp.updateWorldMatrix = (matrix) => {
+      if (matrix) {
+        last = new Float32Array(matrix);
+        lostAt = 0;
+        return original(matrix);
+      }
+
+      if (!last) return original(matrix);
+
+      const timeout = Number(CONTENT.stickyTimeout) || 0;
+      if (timeout > 0) {
+        if (!lostAt) lostAt = performance.now();
+        if (performance.now() - lostAt > timeout * 1000) {
+          last = null;
+          return original(matrix);
+        }
+      }
+
+      return original(last);
+    };
+
+    comp.__stickyAttached = true;
+    comp.__sticky = {
+      reset() {
+        last = null;
+        lostAt = 0;
+        original(null);
+      },
+    };
+  };
+
+  setup();
+  if (!anchor.hasLoaded) anchor.addEventListener("loaded", setup, { once: true });
+}
+
+function resetSticky() {
+  scene.querySelectorAll("[data-target-id]").forEach((anchor) => {
+    (anchor._layers || []).forEach(pauseLayer);
+    anchor.components["mindar-image-target"]?.__sticky?.reset();
+  });
+
+  state.foundCount = 0;
+  ui.resetBtn.classList.add("hidden");
+  ui.hint.classList.remove("hidden");
+}
+
 /* ---------- сборка целей ---------- */
 
 function buildTargets() {
@@ -95,6 +161,7 @@ function buildTargets() {
       showToast(target.toast || target.name || "");
       ui.hint.classList.add("hidden");
       clearTimeout(state.hintTimer);
+      if (CONTENT.sticky === true) ui.resetBtn.classList.remove("hidden");
     });
 
     anchor.addEventListener("targetLost", () => {
@@ -109,6 +176,9 @@ function buildTargets() {
     });
 
     scene.appendChild(anchor);
+
+    anchor._layers = layers;
+    attachSticky(anchor);
   });
 }
 
@@ -372,6 +442,7 @@ document.addEventListener("visibilitychange", () => {
 
 ui.startBtn.addEventListener("click", () => start(false));
 ui.retryBtn.addEventListener("click", () => location.reload());
+ui.resetBtn.addEventListener("click", resetSticky);
 
 /* ---------- инициализация ---------- */
 
