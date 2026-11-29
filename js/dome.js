@@ -4,8 +4,8 @@
    камера управляется гироскопом — уход от плаката больше не важен.
    ============================================================ */
 
-import "./components.js?v=mx216pxx";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx216pxx";
+import "./components.js?v=mx21cyqa";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx21cyqa";
 
 const AFRAME = window.AFRAME;
 const THREE = AFRAME.THREE;
@@ -152,9 +152,26 @@ export function createDome({ scene, cameraEl, getOrientation }) {
     }
   }
 
+  function useOrientation() {
+    const orientation = getOrientation();
+    if (!orientation) return false;
+
+    q0 = orientation.clone();
+
+    if (dragLook) {
+      dragLook = false;
+      cameraEl.setAttribute("look-controls", "enabled: false");
+      cameraEl.object3D.quaternion.set(0, 0, 0, 1);
+    }
+
+    if (!raf && active) loop();
+    return true;
+  }
+
   return {
     enter,
     exit,
+    useOrientation,
     get active() {
       return active;
     },

@@ -3,9 +3,9 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx216pxx";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx216pxx";
-import { createDome } from "./dome.js?v=mx216pxx";
+import { loadContent, applyTheme } from "./content.js?v=mx21cyqa";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx21cyqa";
+import { createDome } from "./dome.js?v=mx21cyqa";
 
 const scene = document.getElementById("scene");
 
@@ -23,6 +23,7 @@ const ui = {
   retryBtn: document.getElementById("retry-btn"),
   fsBtn: document.getElementById("fs-btn"),
   domeExit: document.getElementById("dome-exit"),
+  gyroBtn: document.getElementById("gyro-btn"),
   motionPrompt: document.getElementById("motion-prompt"),
   motionAllow: document.getElementById("motion-allow"),
   motionSkip: document.getElementById("motion-skip"),
@@ -82,7 +83,8 @@ const THREE = window.AFRAME.THREE;
 const gyro = {
   q: null,          // ориентация камеры (в конвенции three.js)
   at: 0,            // когда пришло последнее событие
-  listening: false,
+  listening: false, // слушатель навешен
+  permitted: false, // разрешение на датчики получено
   available: false,
 };
 
@@ -128,16 +130,15 @@ function startGyro() {
 }
 
 async function enableGyro() {
-  if (gyro.listening) return true;
-
   const DOE = window.DeviceOrientationEvent;
   if (!DOE) return false;
 
-  // iOS спрашивает разрешение только по жесту
-  if (typeof DOE.requestPermission === "function") {
+  // iOS спрашивает разрешение только по жесту и только один раз
+  if (typeof DOE.requestPermission === "function" && !gyro.permitted) {
     try {
       const state = await DOE.requestPermission();
       if (state !== "granted") return false;
+      gyro.permitted = true;
     } catch {
       return false;
     }
@@ -193,20 +194,21 @@ function waitForOrientation(timeout = 800) {
 async function enterDome() {
   if (!CONTENT.dome?.enabled || dome.active) return;
 
-  if (isIOSLike) {
-    // разрешение уже давали — просто включаем датчики, окно не появится
-    if (localStorage.getItem("ar-motion-ok") === "1") {
-      await enableGyro();
-    } else {
-      await askMotionPermission();
-    }
-  } else if (!gyro.listening) {
-    await enableGyro();
+  // если события датчика уже идут (разрешение дано ранее) — не спрашиваем
+  startGyro();
+  let ok = await waitForOrientation(400);
+
+  if (!ok) {
+    // на iOS разрешение можно просить только по нажатию
+    ok = isIOSLike ? await askMotionPermission() : await enableGyro();
   }
 
-  if (gyro.listening) await waitForOrientation();
+  if (ok) ok = await waitForOrientation(700);
 
   enterDomeNow();
+
+  // если датчики не поднялись — даём кнопку, чтобы включить их на месте
+  ui.gyroBtn.classList.toggle("hidden", ok);
 }
 
 function enterDomeNow() {
@@ -239,6 +241,7 @@ function exitDome() {
 
   dome.exit();
   ui.domeExit.classList.add("hidden");
+  ui.gyroBtn.classList.add("hidden");
   ui.hint.classList.remove("hidden");
 
   try {
@@ -563,6 +566,17 @@ document.addEventListener("visibilitychange", () => {
 ui.startBtn.addEventListener("click", () => start(false));
 ui.retryBtn.addEventListener("click", () => location.reload());
 ui.domeExit.addEventListener("click", exitDome);
+
+ui.gyroBtn.addEventListener("click", async () => {
+  const granted = await enableGyro();
+  if (!granted) return;
+
+  const started = await waitForOrientation(800);
+  if (started && dome.active) {
+    dome.useOrientation();
+    ui.gyroBtn.classList.add("hidden");
+  }
+});
 
 /* ---------- инициализация ---------- */
 

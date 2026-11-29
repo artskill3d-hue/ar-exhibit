@@ -348,6 +348,28 @@ a-scene {
   transform: translateX(-50%) scale(0.97);
 }
 
+.gyro-btn {
+  position: absolute;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  top: calc(14px + var(--safe-top));
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 10, 24, 0.62);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: auto;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+
+.gyro-btn:active {
+  transform: scale(0.97);
+}
+
 /* ---------- запрос датчиков перед куполом ---------- */
 
 .motion-prompt {
