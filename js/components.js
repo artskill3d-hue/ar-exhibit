@@ -217,11 +217,12 @@ AFRAME.registerComponent("overlay-video", {
 
     video.addEventListener("loadedmetadata", resize);
     video.addEventListener("loadeddata", resize);
-    video.load();
   },
 
   play() {
     if (!this.video) return;
+    // видео грузится только здесь — при первом появлении маркера
+    if (this.video.readyState === 0) this.video.load();
     const p = this.video.play();
     if (p && p.catch) p.catch(() => {});
   },
