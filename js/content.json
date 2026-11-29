@@ -4,7 +4,7 @@
   "hint": "Наведите камеру на плакат",
   "accent": "#ffbe50",
   "autoStart": true,
-  "imageTargetSrc": "assets/targets/targets.mind?v=mx1wf8mk",
+  "imageTargetSrc": "assets/targets/targets.mind?v=mx1wnoe5",
   "targets": [
     {
       "id": "duck",
