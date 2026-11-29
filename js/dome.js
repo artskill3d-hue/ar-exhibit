@@ -4,8 +4,8 @@
    камера управляется гироскопом — уход от плаката больше не важен.
    ============================================================ */
 
-import "./components.js?v=mx22fdpw";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx22fdpw";
+import "./components.js?v=mx22fyc5";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx22fyc5";
 
 const AFRAME = window.AFRAME;
 const THREE = AFRAME.THREE;
