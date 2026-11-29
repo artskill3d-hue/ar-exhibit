@@ -3,8 +3,8 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx1wawz0";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1wawz0";
+import { loadContent, applyTheme } from "./content.js?v=mx1wd1pf";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1wd1pf";
 
 const scene = document.getElementById("scene");
 
@@ -336,6 +336,8 @@ function maybeShowIosHint() {
 
 scene.addEventListener("arReady", () => {
   state.arReady = true;
+  state.arReadyMs = Math.round(performance.now());
+  window.__arReadyMs = state.arReadyMs;
   clearTimeout(state.readyTimer);
 
   setProgress(1);
