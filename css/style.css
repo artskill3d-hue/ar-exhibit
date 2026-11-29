@@ -403,7 +403,6 @@ a-scene {
   padding: 6px 0;
 }
 
-/* живая камера как фон купола */
 .dome-video {
   position: fixed;
   inset: 0;

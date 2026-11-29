@@ -4,8 +4,8 @@
    камера управляется гироскопом — уход от плаката больше не важен.
    ============================================================ */
 
-import "./components.js?v=mx20wqmd";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx20wqmd";
+import "./components.js?v=mx216pxx";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx216pxx";
 
 const AFRAME = window.AFRAME;
 const THREE = AFRAME.THREE;
@@ -18,46 +18,6 @@ export function createDome({ scene, cameraEl, getOrientation }) {
   let built = false;
   let q0 = null;
   let dragLook = false;
-  let videoEl = null;
-  let stream = null;
-
-  async function startCameraBackground() {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: "environment" } },
-      });
-
-      videoEl = document.createElement("video");
-      videoEl.className = "dome-video";
-      videoEl.muted = true;
-      videoEl.setAttribute("muted", "");
-      videoEl.setAttribute("playsinline", "");
-      videoEl.setAttribute("webkit-playsinline", "");
-      videoEl.playsInline = true;
-      videoEl.srcObject = stream;
-      document.body.appendChild(videoEl);
-
-      const playing = videoEl.play();
-      if (playing && playing.catch) playing.catch(() => {});
-    } catch (error) {
-      console.warn("[dome] камера для фона недоступна", error);
-      stopCameraBackground();
-    }
-  }
-
-  function stopCameraBackground() {
-    if (videoEl) {
-      videoEl.pause();
-      videoEl.srcObject = null;
-      videoEl.remove();
-      videoEl = null;
-    }
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-      stream = null;
-    }
-  }
 
   function positionOnSphere(azimuth = 0, elevation = 0, distance = 2.5) {
     const az = THREE.MathUtils.degToRad(azimuth);
@@ -132,7 +92,7 @@ export function createDome({ scene, cameraEl, getOrientation }) {
     raf = requestAnimationFrame(loop);
   }
 
-  async function enter(dome) {
+  function enter(dome) {
     if (active || !dome || dome.enabled === false) return;
 
     if (!built) build(dome);
@@ -146,8 +106,6 @@ export function createDome({ scene, cameraEl, getOrientation }) {
       camera.fov = 70;
       camera.updateProjectionMatrix();
     }
-
-    if (dome.useCamera) await startCameraBackground();
 
     group.object3D.visible = true;
     if (sky) sky.object3D.visible = true;
@@ -182,8 +140,6 @@ export function createDome({ scene, cameraEl, getOrientation }) {
 
     if (group) group.object3D.visible = false;
     if (sky) sky.object3D.visible = false;
-
-    stopCameraBackground();
 
     if (group) group.querySelectorAll("[data-layer-type]").forEach((el) => pauseLayer(el));
 

@@ -3,9 +3,9 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx20wqmd";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx20wqmd";
-import { createDome } from "./dome.js?v=mx20wqmd";
+import { loadContent, applyTheme } from "./content.js?v=mx216pxx";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx216pxx";
+import { createDome } from "./dome.js?v=mx216pxx";
 
 const scene = document.getElementById("scene");
 
@@ -157,18 +157,6 @@ async function enableGyro() {
 const cameraEl = document.querySelector("a-camera");
 const dome = createDome({ scene, cameraEl, getOrientation: () => gyro.q });
 
-function setCameraFeedVisible(visible) {
-  document.querySelectorAll("body > video").forEach((video) => {
-    video.style.visibility = visible ? "" : "hidden";
-  });
-}
-
-// на iOS датчики спрашиваем не на старте, а при входе в купол
-function motionNeedsPermission() {
-  if (!isIOSLike) return false;
-  return localStorage.getItem("ar-motion-ok") !== "1";
-}
-
 function askMotionPermission() {
   return new Promise((resolve) => {
     const allow = ui.motionAllow;
@@ -205,22 +193,37 @@ function waitForOrientation(timeout = 800) {
 async function enterDome() {
   if (!CONTENT.dome?.enabled || dome.active) return;
 
-  if (motionNeedsPermission()) {
-    await askMotionPermission();
+  if (isIOSLike) {
+    // разрешение уже давали — просто включаем датчики, окно не появится
+    if (localStorage.getItem("ar-motion-ok") === "1") {
+      await enableGyro();
+    } else {
+      await askMotionPermission();
+    }
+  } else if (!gyro.listening) {
+    await enableGyro();
   }
+
   if (gyro.listening) await waitForOrientation();
 
   enterDomeNow();
 }
 
 function enterDomeNow() {
-  // дальше трекинг не нужен: сцена живёт вокруг зрителя
+  const system = scene.systems["mindar-image-system"];
+
+  // pause(true): трекинг останавливается, но камера продолжает работать —
+  // она и служит фоном купола (никакого второго запроса и чёрного экрана)
   try {
-    scene.systems["mindar-image-system"]?.stop?.();
+    system?.pause?.(true);
   } catch (error) {
-    console.warn("[ar] не удалось остановить трекинг", error);
+    console.warn("[ar] не удалось приостановить трекинг", error);
   }
-  setCameraFeedVisible(false);
+
+  // прячем AR-объекты, пока зритель в куполе
+  scene.querySelectorAll("[data-target-id]").forEach((anchor) => {
+    anchor.object3D.visible = false;
+  });
 
   ui.hint.classList.add("hidden");
   ui.domeExit.classList.remove("hidden");
@@ -239,7 +242,7 @@ function exitDome() {
   ui.hint.classList.remove("hidden");
 
   try {
-    scene.systems["mindar-image-system"]?.start?.();
+    scene.systems["mindar-image-system"]?.unpause?.();
   } catch (error) {
     console.warn("[ar] трекинг не вернулся, перезагружаем", error);
     location.reload();
@@ -548,6 +551,7 @@ scene.addEventListener("arError", (event) => fail(event.detail?.error || new Err
 
 document.addEventListener("visibilitychange", () => {
   if (!state.arReady) return;
+  if (dome.active) return; // в куполе камера должна продолжать работать
   const system = scene.systems["mindar-image-system"];
   if (!system) return;
   if (document.hidden) system.pause?.();
