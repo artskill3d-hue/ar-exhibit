@@ -3,8 +3,8 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "././content.js?v=mx1vcdi7";
-import { buildLayer, playLayer, pauseLayer } from "././overlays.js?v=mx1vcdi7";
+import { loadContent, applyTheme } from "./content.js?v=mx1vdpj0";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1vdpj0";
 
 const scene = document.getElementById("scene");
 
