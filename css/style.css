@@ -325,6 +325,29 @@ a-scene {
   right: calc(66px + env(safe-area-inset-right, 0px));
 }
 
+.dome-exit {
+  position: absolute;
+  left: 50%;
+  bottom: calc(26px + var(--safe-bottom));
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 10, 24, 0.72);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: auto;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+
+.dome-exit:active {
+  transform: translateX(-50%) scale(0.97);
+}
+
 .ios-hint {
   position: absolute;
   left: 50%;

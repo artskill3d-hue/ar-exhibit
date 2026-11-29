@@ -14,7 +14,7 @@
   <link rel="preload" href="vendor/aframe.min.js" as="script">
   <link rel="preload" href="vendor/mindar-image-aframe.prod.js" as="script">
   <title>Оживи экспонат — AR-гид</title>
-  <link rel="stylesheet" href="css/style.css?v=mx1ybzcn">
+  <link rel="stylesheet" href="css/style.css?v=mx1zh5pa">
 </head>
 <body>
 
@@ -63,7 +63,8 @@
     <div class="toast hidden" id="toast"></div>
 
     <button id="fs-btn" class="hud-btn hidden" type="button" aria-label="На весь экран">⛶</button>
-    <button id="reset-btn" class="hud-btn hud-btn--left hidden" type="button" aria-label="Сбросить">✕</button>
+
+    <button id="dome-exit" class="dome-exit hidden" type="button">↩ Вернуться к плакату</button>
 
     <div id="ios-hint" class="ios-hint hidden">
       <div>
@@ -77,7 +78,7 @@
   <!-- ==================== AR-СЦЕНА ==================== -->
   <a-scene
     id="scene"
-    mindar-image="imageTargetSrc: assets/targets/targets.mind?v=mx1ybzcn; autoStart: false; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; missTolerance: 10; warmupTolerance: 5; uiLoading: no; uiScanning: no; uiError: no;"
+    mindar-image="imageTargetSrc: assets/targets/targets.mind?v=mx1zh5pa; autoStart: false; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; missTolerance: 10; warmupTolerance: 5; uiLoading: no; uiScanning: no; uiError: no;"
     color-space="sRGB"
     renderer="antialias: true; colorManagement: true; alpha: true; logarithmicDepthBuffer: false; maxCanvasWidth: 1920; maxCanvasHeight: 1920;"
     vr-mode-ui="enabled: false"
@@ -106,6 +107,6 @@
   <script src="vendor/aframe.min.js"></script>
   <script src="vendor/mindar-image-aframe.prod.js"></script>
 
-  <script type="module" src="js/app.js?v=mx1ybzcn"></script>
+  <script type="module" src="js/app.js?v=mx1zh5pa"></script>
 </body>
 </html>

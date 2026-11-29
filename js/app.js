@@ -3,8 +3,9 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx1ybzcn";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1ybzcn";
+import { loadContent, applyTheme } from "./content.js?v=mx1zh5pa";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1zh5pa";
+import { createDome } from "./dome.js?v=mx1zh5pa";
 
 const scene = document.getElementById("scene");
 
@@ -21,7 +22,7 @@ const ui = {
   startBtn: document.getElementById("start-btn"),
   retryBtn: document.getElementById("retry-btn"),
   fsBtn: document.getElementById("fs-btn"),
-  resetBtn: document.getElementById("reset-btn"),
+  domeExit: document.getElementById("dome-exit"),
   iosHint: document.getElementById("ios-hint"),
   iosHintClose: document.getElementById("ios-hint-close"),
 };
@@ -124,7 +125,7 @@ function startGyro() {
 }
 
 async function enableGyro() {
-  if (gyro.listening || CONTENT.gyroBridge !== true) return;
+  if (gyro.listening) return;
 
   const DOE = window.DeviceOrientationEvent;
   if (!DOE) return;
@@ -142,148 +143,51 @@ async function enableGyro() {
   startGyro();
 }
 
-/**
- * Мостик: пока маркер виден, запоминаем позу объекта и ориентацию телефона.
- * Когда маркер потерян — каждый кадр поворачиваем объект по гироскопу,
- * чтобы он остался на том же месте в комнате (а не прилип к экрану).
- * Через N мс — скрываем.
- *
- * Важно: MindAR после потери маркера перестаёт присылать обновления,
- * поэтому обновлять позу приходится своим requestAnimationFrame-циклом.
- */
-const frozen = new Set();
-let bridgeRAF = 0;
-window.__arFrozen = frozen;
+/* ---------- 360°-купол ---------- */
 
-function bridgeTick() {
-  const now = performance.now();
-  const windowMs = Number(CONTENT.gyroBridgeMs) || 0;
+const cameraEl = document.querySelector("a-camera");
+const dome = createDome({ scene, cameraEl, getOrientation: () => gyro.q });
 
-  frozen.forEach((state) => {
-    const fresh = gyro.q && now - gyro.at < 400;
-
-    if (!fresh || !windowMs || now - state.lostAt > windowMs) {
-      frozen.delete(state);
-      window.__bridgeEnd = { now: Math.round(now), lostAt: Math.round(state.lostAt), windowMs, held: Math.round(now - state.lostAt) };
-      state.original(null); // вернуть «невидимость» — сработает targetLost
-      return;
-    }
-
-    // поворот камеры с момента потери: R = Q_new^-1 * Q_old
-    const rotation = gyro.q.clone().invert().multiply(state.qLost);
-    const bridged = new THREE.Matrix4().makeRotationFromQuaternion(rotation);
-    bridged.multiply(new THREE.Matrix4().fromArray(state.last));
-    state.original(bridged.elements);
+function setCameraFeedVisible(visible) {
+  document.querySelectorAll("body > video").forEach((video) => {
+    video.style.visibility = visible ? "" : "hidden";
   });
-
-  bridgeRAF = frozen.size ? requestAnimationFrame(bridgeTick) : 0;
 }
 
-function attachBridge(anchor) {
-  if (CONTENT.gyroBridge !== true || CONTENT.sticky === true) return;
+function enterDome() {
+  if (!CONTENT.dome?.enabled || dome.active) return;
 
-  const setup = () => {
-    const comp = anchor.components["mindar-image-target"];
-    if (!comp || comp.__bridgeAttached) return;
+  // дальше трекинг не нужен: сцена живёт вокруг зрителя
+  try {
+    scene.systems["mindar-image-system"]?.stop?.();
+  } catch (error) {
+    console.warn("[ar] не удалось остановить трекинг", error);
+  }
+  setCameraFeedVisible(false);
 
-    const original = comp.updateWorldMatrix.bind(comp);
-    const state = {
-      original,
-      last: null,
-      qLost: null,
-      lostAt: 0,
-    };
+  ui.hint.classList.add("hidden");
+  ui.domeExit.classList.remove("hidden");
 
-    comp.updateWorldMatrix = (matrix) => {
-      if (matrix) {
-        state.last = new Float32Array(matrix);
-        state.qLost = gyro.q ? gyro.q.clone() : null;
-        state.lostAt = 0;
-        frozen.delete(state);
-        return original(matrix);
-      }
+  // тост про экспонат больше не нужен
+  ui.toast.classList.remove("toast--show");
+  setTimeout(() => ui.toast.classList.add("hidden"), 250);
 
-      const windowMs = Number(CONTENT.gyroBridgeMs) || 0;
-      if (!state.last || !windowMs) return original(matrix);
-
-      state.lostAt = performance.now();
-      frozen.add(state);
-      if (!bridgeRAF) bridgeRAF = requestAnimationFrame(bridgeTick);
-
-      // MindAR умножает переданную матрицу на месте, поэтому отдаём копию
-      return original(new Float32Array(state.last));
-    };
-
-    comp.__bridgeAttached = true;
-  };
-
-  setup();
-  if (!anchor.hasLoaded) anchor.addEventListener("loaded", setup, { once: true });
+  dome.enter(CONTENT.dome);
 }
 
-/* ---------- закрепление контента ---------- */
+function exitDome() {
+  if (!dome.active) return;
 
-/**
- * «Липкий» режим: пока маркер виден — контент привязан к плакату.
- * Когда маркер потерян — MindAR пытается спрятать объект (передаёт null),
- * мы вместо этого подставляем последнюю известную матрицу, и контент
- * остаётся на экране и продолжает анимироваться.
- */
-function attachSticky(anchor) {
-  if (CONTENT.sticky !== true) return;
-
-  const setup = () => {
-    const comp = anchor.components["mindar-image-target"];
-    if (!comp || comp.__stickyAttached) return;
-
-    const original = comp.updateWorldMatrix.bind(comp);
-    let last = null;
-    let lostAt = 0;
-
-    comp.updateWorldMatrix = (matrix) => {
-      if (matrix) {
-        last = new Float32Array(matrix);
-        lostAt = 0;
-        return original(matrix);
-      }
-
-      if (!last) return original(matrix);
-
-      const timeout = Number(CONTENT.stickyTimeout) || 0;
-      if (timeout > 0) {
-        if (!lostAt) lostAt = performance.now();
-        if (performance.now() - lostAt > timeout * 1000) {
-          last = null;
-          return original(matrix);
-        }
-      }
-
-      return original(last);
-    };
-
-    comp.__stickyAttached = true;
-    comp.__sticky = {
-      reset() {
-        last = null;
-        lostAt = 0;
-        original(null);
-      },
-    };
-  };
-
-  setup();
-  if (!anchor.hasLoaded) anchor.addEventListener("loaded", setup, { once: true });
-}
-
-function resetSticky() {
-  scene.querySelectorAll("[data-target-id]").forEach((anchor) => {
-    (anchor._layers || []).forEach(pauseLayer);
-    anchor.components["mindar-image-target"]?.__sticky?.reset();
-  });
-
-  state.foundCount = 0;
-  ui.resetBtn.classList.add("hidden");
+  dome.exit();
+  ui.domeExit.classList.add("hidden");
   ui.hint.classList.remove("hidden");
+
+  try {
+    scene.systems["mindar-image-system"]?.start?.();
+  } catch (error) {
+    console.warn("[ar] трекинг не вернулся, перезагружаем", error);
+    location.reload();
+  }
 }
 
 /* ---------- сборка целей ---------- */
@@ -311,7 +215,12 @@ function buildTargets() {
       showToast(target.toast || target.name || "");
       ui.hint.classList.add("hidden");
       clearTimeout(state.hintTimer);
-      if (CONTENT.sticky === true) ui.resetBtn.classList.remove("hidden");
+
+      // после первого распознавания уходим в 360°-купол
+      if (CONTENT.dome?.enabled && !state.domeShown) {
+        state.domeShown = true;
+        setTimeout(enterDome, 900);
+      }
     });
 
     anchor.addEventListener("targetLost", () => {
@@ -325,11 +234,8 @@ function buildTargets() {
       }
     });
 
-    scene.appendChild(anchor);
-
     anchor._layers = layers;
-    attachBridge(anchor);
-    attachSticky(anchor);
+    scene.appendChild(anchor);
   });
 }
 
@@ -597,7 +503,7 @@ ui.startBtn.addEventListener("click", () => {
   start(false);
 });
 ui.retryBtn.addEventListener("click", () => location.reload());
-ui.resetBtn.addEventListener("click", resetSticky);
+ui.domeExit.addEventListener("click", exitDome);
 
 /* ---------- инициализация ---------- */
 

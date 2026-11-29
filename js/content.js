@@ -11,11 +11,8 @@ const DEFAULTS = {
   hint: "Наведите камеру на плакат",
   accent: "#ffbe50",
   autoStart: true,
-  sticky: false,
-  stickyTimeout: 0,
-  gyroBridge: true,
-  gyroBridgeMs: 20000,
   imageTargetSrc: "assets/targets/targets.mind",
+  dome: { enabled: false, background: "#070a14", objects: [] },
   targets: [],
 };
 
