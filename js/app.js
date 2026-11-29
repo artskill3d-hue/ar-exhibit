@@ -1,0 +1,291 @@
+/* ============================================================
+   Логика AR-страницы: старт камеры, прогресс, трекинг, HUD.
+   Контент — в js/content.json (редактируется в /admin.html).
+   ============================================================ */
+
+import { loadContent, applyTheme } from "./content.js";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js";
+
+const scene = document.getElementById("scene");
+
+const ui = {
+  start: document.getElementById("screen-start"),
+  loading: document.getElementById("screen-loading"),
+  error: document.getElementById("screen-error"),
+  loadingText: document.getElementById("loading-text"),
+  progressBar: document.getElementById("progress-bar"),
+  errorText: document.getElementById("error-text"),
+  hud: document.getElementById("hud"),
+  hint: document.getElementById("hint"),
+  toast: document.getElementById("toast"),
+  startBtn: document.getElementById("start-btn"),
+  retryBtn: document.getElementById("retry-btn"),
+};
+
+const state = {
+  started: false,
+  arReady: false,
+  hintTimer: null,
+  readyTimer: null,
+  toastTimer: null,
+  foundCount: 0,
+  showHintTimer: null,
+};
+
+/* ---------- контент ---------- */
+
+let CONTENT = {
+  title: "Оживи экспонат",
+  subtitle: "",
+  hint: "",
+  accent: "#ffbe50",
+  imageTargetSrc: "",
+  targets: [],
+};
+
+try {
+  CONTENT = await loadContent();
+  applyTheme(CONTENT);
+} catch (error) {
+  setTimeout(() => fail(error), 0);
+}
+
+/* ---------- тексты из контента ---------- */
+
+function applyContent() {
+  document.title = `${CONTENT.title} — AR-гид`;
+
+  const h1 = ui.start.querySelector("h1");
+  if (h1 && CONTENT.title) {
+    const [first, ...rest] = CONTENT.title.split(" ");
+    h1.innerHTML = rest.length ? `${first}<br><span>${rest.join(" ")}</span>` : first;
+  }
+
+  const sub = ui.start.querySelector(".sub");
+  if (sub && CONTENT.subtitle) sub.textContent = CONTENT.subtitle;
+
+  if (CONTENT.hint) ui.hint.lastChild.textContent = ` ${CONTENT.hint}`;
+}
+
+/* ---------- сборка целей ---------- */
+
+function buildTargets() {
+  CONTENT.targets.forEach((target) => {
+    if (!Array.isArray(target.layers)) return;
+
+    const anchor = document.createElement("a-entity");
+    anchor.setAttribute("mindar-image-target", `targetIndex: ${target.targetIndex}`);
+    anchor.dataset.targetId = target.id;
+
+    // Слои создаём сразу: так модели и видео успевают загрузиться,
+    // и первый показ происходит без задержки.
+    const layers = target.layers.map((layer) => {
+      const el = buildLayer(layer);
+      anchor.appendChild(el);
+      return el;
+    });
+
+    anchor.addEventListener("targetFound", () => {
+      state.foundCount += 1;
+      clearTimeout(state.showHintTimer);
+      layers.forEach(playLayer);
+      showToast(target.toast || target.name || "");
+      ui.hint.classList.add("hidden");
+      clearTimeout(state.hintTimer);
+    });
+
+    anchor.addEventListener("targetLost", () => {
+      state.foundCount = Math.max(0, state.foundCount - 1);
+      layers.forEach(pauseLayer);
+      if (state.foundCount === 0) {
+        clearTimeout(state.showHintTimer);
+        state.showHintTimer = setTimeout(() => {
+          if (state.foundCount === 0) ui.hint.classList.remove("hidden");
+        }, 900);
+      }
+    });
+
+    scene.appendChild(anchor);
+  });
+}
+
+/* ---------- экраны ---------- */
+
+function showScreen(name) {
+  ui.start.classList.toggle("hidden", name !== "start");
+  ui.loading.classList.toggle("hidden", name !== "loading");
+  ui.error.classList.toggle("hidden", name !== "error");
+}
+
+function setProgress(value) {
+  ui.progressBar.style.width = `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`;
+}
+
+function fail(error) {
+  clearTimeout(state.readyTimer);
+  state.started = false;
+
+  const reason = String(error?.message || error?.name || error || "");
+  const map = [
+    [/CAMERA_TIMEOUT/i, "Браузер не ответил на запрос камеры. Проверьте, не осталось ли незакрытым окно разрешения, и нажмите «Попробовать снова»."],
+    [/NotAllowedError|Permission|denied/i, "Доступ к камере запрещён. Разрешите его в настройках браузера для этого сайта и обновите страницу."],
+    [/NotFoundError|DevicesNotFound/i, "Камера не найдена. Проверьте, что она не закрыта чехлом и не занята другим приложением."],
+    [/NotReadableError|TrackStart/i, "Камера занята другим приложением. Закройте его и попробуйте снова."],
+    [/OverconstrainedError/i, "Камера не поддерживает нужный режим съёмки."],
+    [/VIDEO_FAIL/i, "Браузер не дал доступ к камере. Разрешите доступ в настройках сайта."],
+    [/insecure|https/i, "Страница открыта по http. Камера работает только по https (или на localhost)."],
+    [/targets\.mind|HTTP 4|fetch/i, "Не загрузился файл маркеров (targets.mind). Проверьте интернет и путь в js/content.js."],
+  ];
+  const message = map.find(([re]) => re.test(reason))?.[1]
+    || "Не удалось запустить AR. Попробуйте обновить страницу или открыть её в Safari / Chrome.";
+
+  console.error("[ar] ошибка запуска:", error);
+  ui.errorText.textContent = message;
+  showScreen("error");
+}
+
+/* ---------- тост ---------- */
+
+function showToast(text) {
+  if (!text) return;
+  ui.toast.textContent = text;
+  ui.toast.classList.remove("hidden");
+  requestAnimationFrame(() => ui.toast.classList.add("toast--show"));
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => {
+    ui.toast.classList.remove("toast--show");
+    setTimeout(() => ui.toast.classList.add("hidden"), 250);
+  }, 2600);
+}
+
+/* ---------- загрузка маркеров с прогрессом ---------- */
+
+async function preloadTargets(onProgress) {
+  const response = await fetch(CONTENT.imageTargetSrc, { cache: "force-cache" });
+  if (!response.ok) throw new Error(`HTTP ${response.status} для ${CONTENT.imageTargetSrc}`);
+
+  const total = Number(response.headers.get("content-length")) || 0;
+  if (!response.body || !total) {
+    await response.arrayBuffer();
+    onProgress(1);
+    return;
+  }
+
+  const reader = response.body.getReader();
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    received += value.length;
+    onProgress(received / total);
+  }
+}
+
+/* ---------- камера ---------- */
+
+async function ensureCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("VIDEO_FAIL: браузер не поддерживает getUserMedia");
+  }
+  if (!window.isSecureContext) {
+    throw new Error("insecure context: нужен https");
+  }
+
+  // Проверяем доступ сами, чтобы показать точную причину,
+  // и сразу освобождаем камеру — MindAR запросит её заново.
+  const stream = await Promise.race([
+    navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: "environment" } },
+    }),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("CAMERA_TIMEOUT: нет ответа на запрос камеры")), 15000)
+    ),
+  ]);
+  stream.getTracks().forEach((track) => track.stop());
+}
+
+/* ---------- звук ---------- */
+
+function unlockAudio() {
+  try {
+    const listener = scene.audioListener;
+    if (listener?.context?.state === "suspended") listener.context.resume();
+  } catch (e) {
+    console.warn("[ar] не удалось разблокировать звук", e);
+  }
+}
+
+/* ---------- запуск ---------- */
+
+async function start() {
+  if (state.started) return;
+  state.started = true;
+  showScreen("loading");
+  setProgress(0.04);
+  ui.loadingText.textContent = "Загружаем маркеры…";
+
+  try {
+    await preloadTargets((p) => setProgress(0.04 + p * 0.46));
+
+    ui.loadingText.textContent = "Проверяем камеру…";
+    setProgress(0.55);
+    await ensureCamera();
+
+    unlockAudio();
+
+    ui.loadingText.textContent = "Включаем камеру…";
+    setProgress(0.75);
+
+    const system = scene.systems["mindar-image-system"];
+    if (!system) throw new Error("mindar-image-system не найден");
+
+    await system.start();
+    state.readyTimer = setTimeout(() => {
+      if (!state.arReady) fail(new Error("AR не запустился за 20 секунд"));
+    }, 20000);
+  } catch (error) {
+    fail(error);
+  }
+}
+
+/* ---------- события сцены ---------- */
+
+scene.addEventListener("arReady", () => {
+  state.arReady = true;
+  clearTimeout(state.readyTimer);
+
+  setProgress(1);
+  ui.start.classList.add("hidden");
+  ui.loading.classList.add("hidden");
+  ui.error.classList.add("hidden");
+  ui.hud.classList.remove("hidden");
+
+  // если плакат не нашли за 15 секунд — подсказываем, что делать
+  clearTimeout(state.hintTimer);
+  state.hintTimer = setTimeout(() => {
+    if (state.foundCount === 0) {
+      ui.hint.lastChild.textContent = " Держите плакат целиком в кадре, без бликов";
+    }
+  }, 15000);
+});
+
+scene.addEventListener("arError", (event) => fail(event.detail?.error || new Error("VIDEO_FAIL")));
+
+document.addEventListener("visibilitychange", () => {
+  if (!state.arReady) return;
+  const system = scene.systems["mindar-image-system"];
+  if (!system) return;
+  if (document.hidden) system.pause?.();
+  else system.unpause?.();
+});
+
+/* ---------- кнопки ---------- */
+
+ui.startBtn.addEventListener("click", start);
+ui.retryBtn.addEventListener("click", () => location.reload());
+
+/* ---------- инициализация ---------- */
+
+applyContent();
+buildTargets();

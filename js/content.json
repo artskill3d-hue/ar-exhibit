@@ -1,0 +1,89 @@
+{
+  "title": "Оживи экспонат",
+  "subtitle": "Наведите камеру телефона на плакат рядом с экспонатом — поверх него появятся 3D-объект, видео и подписи.",
+  "hint": "Наведите камеру на плакат",
+  "accent": "#ffbe50",
+  "imageTargetSrc": "assets/targets/targets.mind",
+  "targets": [
+    {
+      "id": "duck",
+      "targetIndex": 0,
+      "toast": "Экспонат №1 · Кряква",
+      "board": "assets/targets/poster.png",
+      "layers": [
+        {
+          "type": "model",
+          "src": "assets/models/duck.glb",
+          "position": [
+            0,
+            0.16,
+            0.02
+          ],
+          "fit": 0.38,
+          "bottom": true,
+          "animation": true,
+          "bob": true
+        },
+        {
+          "type": "text",
+          "value": "Кряква",
+          "subtitle": "Anas platyrhynchos · демо-экспонат",
+          "width": 0.86,
+          "position": [
+            0,
+            -0.38,
+            0.02
+          ],
+          "align": "left"
+        },
+        {
+          "type": "audio",
+          "src": "assets/audio/chime.mp3",
+          "volume": 0.5,
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "video",
+      "targetIndex": 1,
+      "toast": "Экспонат №2 · Видео",
+      "board": "assets/targets/poster-video.png",
+      "layers": [
+        {
+          "type": "video",
+          "src": "assets/video/demo.mp4",
+          "width": 0.9,
+          "position": [
+            0,
+            0.16,
+            0.02
+          ],
+          "loop": true,
+          "muted": true
+        },
+        {
+          "type": "text",
+          "value": "Видео-слой",
+          "subtitle": "Тот же механизм: одно объявление в конфиге",
+          "width": 0.84,
+          "position": [
+            0,
+            -0.5,
+            0.02
+          ]
+        },
+        {
+          "type": "image",
+          "src": "assets/images/exhibit.jpg",
+          "width": 0.22,
+          "position": [
+            0.38,
+            0.4,
+            0.03
+          ]
+        }
+      ]
+    }
+  ]
+}

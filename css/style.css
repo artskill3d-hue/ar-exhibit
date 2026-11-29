@@ -1,0 +1,302 @@
+/* ============================================================
+   AR-гид: интерфейс поверх камеры
+   ============================================================ */
+
+:root {
+  --bg: #080a18;
+  --ink: #f4f6ff;
+  --muted: #aab3d0;
+  --accent: #ffbe50;
+  --accent-ink: #1a1204;
+  --danger: #ff6b6b;
+  --radius: 18px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  /* фон задаём только html: фон body перекрыл бы видео с камеры,
+     которое MindAR кладёт в body с z-index: -2 */
+  background: var(--bg);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  color: var(--ink);
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  overscroll-behavior: none;
+}
+
+body {
+  overflow: hidden;
+  background: transparent;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------- сцена ---------- */
+
+a-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+/* ---------- экраны ---------- */
+
+#ui {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(28px + var(--safe-top)) 24px calc(28px + var(--safe-bottom));
+  background:
+    radial-gradient(120% 80% at 80% 0%, rgba(255, 190, 80, 0.16), transparent 60%),
+    radial-gradient(100% 70% at 10% 100%, rgba(80, 130, 255, 0.22), transparent 55%),
+    linear-gradient(180deg, #0a0d20 0%, #080a18 55%, #0b0e1e 100%);
+}
+
+.screen--center {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.brandline {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--muted);
+}
+
+.start-copy h1 {
+  margin: 0 0 18px;
+  font-size: clamp(42px, 13vw, 74px);
+  line-height: 0.98;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.start-copy h1 span {
+  color: var(--accent);
+}
+
+.sub {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.start-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.btn {
+  --shadow: 0 12px 30px rgba(255, 190, 80, 0.28);
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 20px 28px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+  width: 100%;
+}
+
+.btn:active {
+  transform: scale(0.98);
+  box-shadow: 0 6px 18px rgba(255, 190, 80, 0.22);
+}
+
+.fine {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #7d87a8;
+  text-align: center;
+}
+
+/* ---------- загрузка ---------- */
+
+.spinner {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.14);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#loading-text {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.progress {
+  width: min(240px, 70vw);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.progress__bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+/* ---------- ошибка ---------- */
+
+.error-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--danger);
+  border: 2px solid var(--danger);
+}
+
+.screen--center h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.screen--center .sub {
+  max-width: 30ch;
+}
+
+.screen--center .btn {
+  width: auto;
+  padding: 15px 26px;
+  font-size: 16px;
+}
+
+/* ---------- HUD ---------- */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(30px + var(--safe-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 40px);
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(8, 10, 24, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.hint__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(255, 190, 80, 0.6);
+  animation: ping 1.8s ease-out infinite;
+}
+
+@keyframes ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 190, 80, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(255, 190, 80, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 190, 80, 0);
+  }
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  top: calc(22px + var(--safe-top));
+  transform: translateX(-50%) translateY(-8px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0b0d1a;
+  background: var(--accent);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast--show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (min-width: 720px) {
+  .screen {
+    width: 440px;
+    max-width: 440px;
+    height: min(760px, 92vh);
+    inset: 4vh auto auto 50%;
+    transform: translateX(-50%);
+    border-radius: 28px;
+    overflow: hidden;
+  }
+}
