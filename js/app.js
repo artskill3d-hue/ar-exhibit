@@ -3,8 +3,8 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx1vro65";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1vro65";
+import { loadContent, applyTheme } from "./content.js?v=mx1wawz0";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1wawz0";
 
 const scene = document.getElementById("scene");
 
@@ -230,16 +230,20 @@ async function start(auto = false) {
   ui.loadingText.textContent = "Загружаем маркеры…";
 
   try {
-    await preloadTargets((p) => setProgress(0.04 + p * 0.46));
+    // камеру запрашиваем сразу и параллельно качаем маркеры:
+    // разрешение и прогрев камеры не ждут файл на 1,3 МБ
+    ui.loadingText.textContent = "Запрашиваем камеру…";
+    setProgress(0.1);
 
-    ui.loadingText.textContent = "Проверяем камеру…";
-    setProgress(0.55);
-    await ensureCamera();
+    const camera = ensureCamera();
+    const targets = preloadTargets((p) => setProgress(0.1 + p * 0.6));
+
+    await Promise.all([camera, targets]);
 
     unlockAudio();
 
     ui.loadingText.textContent = "Включаем камеру…";
-    setProgress(0.75);
+    setProgress(0.78);
 
     const system = scene.systems["mindar-image-system"];
     if (!system) throw new Error("mindar-image-system не найден");

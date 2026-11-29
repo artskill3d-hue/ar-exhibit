@@ -183,7 +183,8 @@ AFRAME.registerComponent("overlay-video", {
     if (muted) video.setAttribute("muted", "");
     video.muted = muted;
     video.loop = loop;
-    video.preload = "auto";
+    // metadata вместо auto: не тянем мегабайты видео, пока камера запускается
+    video.preload = "metadata";
     video.crossOrigin = "anonymous";
     video.src = src;
     this.video = video;

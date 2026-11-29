@@ -11,8 +11,10 @@
   <meta name="apple-mobile-web-app-title" content="AR-гид">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffbe50'/%3E%3C/svg%3E">
+  <link rel="preload" href="vendor/aframe.min.js" as="script">
+  <link rel="preload" href="vendor/mindar-image-aframe.prod.js" as="script">
   <title>Оживи экспонат — AR-гид</title>
-  <link rel="stylesheet" href="css/style.css?v=mx1vro65">
+  <link rel="stylesheet" href="css/style.css?v=mx1wawz0">
 </head>
 <body>
 
@@ -74,7 +76,7 @@
   <!-- ==================== AR-СЦЕНА ==================== -->
   <a-scene
     id="scene"
-    mindar-image="imageTargetSrc: assets/targets/targets.mind?v=mx1vro65; autoStart: false; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; missTolerance: 10; warmupTolerance: 5; uiLoading: no; uiScanning: no; uiError: no;"
+    mindar-image="imageTargetSrc: assets/targets/targets.mind?v=mx1wawz0; autoStart: false; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; missTolerance: 10; warmupTolerance: 5; uiLoading: no; uiScanning: no; uiError: no;"
     color-space="sRGB"
     renderer="antialias: true; colorManagement: true; alpha: true; logarithmicDepthBuffer: false; maxCanvasWidth: 1920; maxCanvasHeight: 1920;"
     vr-mode-ui="enabled: false"
@@ -86,9 +88,23 @@
   </a-scene>
 
   <!-- ==================== БИБЛИОТЕКИ ==================== -->
-  <script src="https://cdn.jsdelivr.net/npm/aframe@1.7.1/dist/aframe-master.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script>
+    // если страницу открыли двойным щелчком (file://), модули не загрузятся —
+    // подсказываем, что нужен локальный сервер
+    if (location.protocol === "file:") {
+      var btn = document.getElementById("start-btn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Нужен локальный сервер";
+      }
+      var sub = document.querySelector("#screen-start .sub");
+      if (sub) sub.textContent = "Страница открыта как файл. Запустите npm run dev и откройте http://localhost:8080";
+    }
+  </script>
 
-  <script type="module" src="js/app.js?v=mx1vro65"></script>
+  <script src="vendor/aframe.min.js"></script>
+  <script src="vendor/mindar-image-aframe.prod.js"></script>
+
+  <script type="module" src="js/app.js?v=mx1wawz0"></script>
 </body>
 </html>
