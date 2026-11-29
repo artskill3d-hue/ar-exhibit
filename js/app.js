@@ -3,8 +3,8 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx1y25fr";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1y25fr";
+import { loadContent, applyTheme } from "./content.js?v=mx1ybzcn";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx1ybzcn";
 
 const scene = document.getElementById("scene");
 
@@ -164,6 +164,7 @@ function bridgeTick() {
 
     if (!fresh || !windowMs || now - state.lostAt > windowMs) {
       frozen.delete(state);
+      window.__bridgeEnd = { now: Math.round(now), lostAt: Math.round(state.lostAt), windowMs, held: Math.round(now - state.lostAt) };
       state.original(null); // вернуть «невидимость» — сработает targetLost
       return;
     }
