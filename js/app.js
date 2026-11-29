@@ -3,9 +3,9 @@
    Контент — в js/content.json (редактируется в /admin.html).
    ============================================================ */
 
-import { loadContent, applyTheme } from "./content.js?v=mx207195";
-import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx207195";
-import { createDome } from "./dome.js?v=mx207195";
+import { loadContent, applyTheme } from "./content.js?v=mx20nd4t";
+import { buildLayer, playLayer, pauseLayer } from "./overlays.js?v=mx20nd4t";
+import { createDome } from "./dome.js?v=mx20nd4t";
 
 const scene = document.getElementById("scene");
 
@@ -23,6 +23,9 @@ const ui = {
   retryBtn: document.getElementById("retry-btn"),
   fsBtn: document.getElementById("fs-btn"),
   domeExit: document.getElementById("dome-exit"),
+  motionPrompt: document.getElementById("motion-prompt"),
+  motionAllow: document.getElementById("motion-allow"),
+  motionSkip: document.getElementById("motion-skip"),
   iosHint: document.getElementById("ios-hint"),
   iosHintClose: document.getElementById("ios-hint-close"),
 };
@@ -141,6 +144,11 @@ async function enableGyro() {
   }
 
   startGyro();
+
+  try {
+    localStorage.setItem("ar-motion-ok", "1");
+  } catch {}
+
   return true;
 }
 
@@ -155,9 +163,57 @@ function setCameraFeedVisible(visible) {
   });
 }
 
-function enterDome() {
+// на iOS датчики спрашиваем не на старте, а при входе в купол
+function motionNeedsPermission() {
+  if (!isIOSLike) return false;
+  return localStorage.getItem("ar-motion-ok") !== "1";
+}
+
+function askMotionPermission() {
+  return new Promise((resolve) => {
+    const allow = ui.motionAllow;
+    const skip = ui.motionSkip;
+
+    const finish = (ok) => {
+      ui.motionPrompt.classList.add("hidden");
+      allow.removeEventListener("click", onAllow);
+      skip.removeEventListener("click", onSkip);
+      resolve(ok);
+    };
+
+    const onAllow = async () => finish(await enableGyro());
+    const onSkip = () => finish(false);
+
+    allow.addEventListener("click", onAllow);
+    skip.addEventListener("click", onSkip);
+    ui.motionPrompt.classList.remove("hidden");
+  });
+}
+
+function waitForOrientation(timeout = 800) {
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const tick = () => {
+      if (gyro.q) resolve(true);
+      else if (performance.now() - started > timeout) resolve(false);
+      else setTimeout(tick, 50);
+    };
+    tick();
+  });
+}
+
+async function enterDome() {
   if (!CONTENT.dome?.enabled || dome.active) return;
 
+  if (motionNeedsPermission()) {
+    await askMotionPermission();
+  }
+  if (gyro.listening) await waitForOrientation();
+
+  enterDomeNow();
+}
+
+function enterDomeNow() {
   // дальше трекинг не нужен: сцена живёт вокруг зрителя
   try {
     scene.systems["mindar-image-system"]?.stop?.();
@@ -441,7 +497,6 @@ function setupFullscreen() {
     "pointerdown",
     () => {
       unlockAudio();
-      enableGyro();
       if (!document.fullscreenElement && !document.webkitFullscreenElement) enterFullscreen();
     },
     { once: true }
@@ -471,11 +526,6 @@ scene.addEventListener("arReady", () => {
   state.arReadyMs = Math.round(performance.now());
   window.__arReadyMs = state.arReadyMs;
   clearTimeout(state.readyTimer);
-
-  // разрешения получены — при следующем открытии стартуем сразу
-  try {
-    localStorage.setItem("ar-perms-ok", "1");
-  } catch {}
 
   setProgress(1);
   ui.start.classList.add("hidden");
@@ -507,10 +557,7 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------- кнопки ---------- */
 
-ui.startBtn.addEventListener("click", () => {
-  enableGyro();
-  start(false);
-});
+ui.startBtn.addEventListener("click", () => start(false));
 ui.retryBtn.addEventListener("click", () => location.reload());
 ui.domeExit.addEventListener("click", exitDome);
 
@@ -530,23 +577,7 @@ if (typeof window.DeviceOrientationEvent !== "undefined" && typeof window.Device
   enableGyro();
 }
 
-// iOS: камеру и датчики нельзя запросить одним системным окном.
-// Поэтому на первом визите показываем экран с одной кнопкой: она запускает
-// оба запроса (сначала датчики, затем камеру), после чего разрешения
-// запоминаются и приложение стартует само.
-const permissionsPending = isIOSLike && localStorage.getItem("ar-perms-ok") !== "1";
-
-if (permissionsPending) {
-  ui.startBtn.textContent = "Разрешить и начать";
-
-  const sub = ui.start.querySelector(".sub");
-  if (sub) {
-    sub.textContent =
-      "Появятся два системных запроса: камера и датчики движения. Это требование iOS — объединить их нельзя.";
-  }
-}
-
-// камера запускается сама, если в контенте не выключен автозапуск
-// ?manual=1 — принудительно показать стартовый экран (отладка)
+// iOS: на старте спрашиваем только камеру. Датчики движения запрашиваются
+// позже — при входе в купол, чтобы не показывать два системных окна подряд.
 const forceManual = new URLSearchParams(location.search).has("manual");
-if (CONTENT.autoStart !== false && !forceManual && !permissionsPending) start(true);
+if (CONTENT.autoStart !== false && !forceManual) start(true);

@@ -4,7 +4,7 @@
   "hint": "Наведите камеру на плакат",
   "accent": "#ffbe50",
   "autoStart": true,
-  "imageTargetSrc": "assets/targets/targets.mind?v=mx207195",
+  "imageTargetSrc": "assets/targets/targets.mind?v=mx20nd4t",
   "dome": {
     "enabled": true,
     "background": "#070a14",

@@ -348,6 +348,61 @@ a-scene {
   transform: translateX(-50%) scale(0.97);
 }
 
+/* ---------- запрос датчиков перед куполом ---------- */
+
+.motion-prompt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100% - 40px);
+  max-width: 360px;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(10, 13, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  pointer-events: auto;
+}
+
+.motion-prompt b {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.motion-prompt p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.motion-prompt__actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.motion-prompt__actions .btn {
+  width: auto;
+  padding: 12px 22px;
+  font-size: 15px;
+}
+
+.link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 6px 0;
+}
+
 .ios-hint {
   position: absolute;
   left: 50%;

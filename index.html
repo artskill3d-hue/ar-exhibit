@@ -14,7 +14,7 @@
   <link rel="preload" href="vendor/aframe.min.js" as="script">
   <link rel="preload" href="vendor/mindar-image-aframe.prod.js" as="script">
   <title>Оживи экспонат — AR-гид</title>
-  <link rel="stylesheet" href="css/style.css?v=mx207195">
+  <link rel="stylesheet" href="css/style.css?v=mx20nd4t">
 </head>
 <body>
 
@@ -66,6 +66,15 @@
 
     <button id="dome-exit" class="dome-exit hidden" type="button">↩ Вернуться к плакату</button>
 
+    <div id="motion-prompt" class="motion-prompt hidden">
+      <b>Осмотреться по сторонам</b>
+      <p>Для сцены вокруг нужен доступ к датчикам движения. iOS спросит разрешение — это системное окно, объединить его с камерой нельзя.</p>
+      <div class="motion-prompt__actions">
+        <button id="motion-allow" class="btn" type="button">Разрешить</button>
+        <button id="motion-skip" class="link-btn" type="button">Без датчиков</button>
+      </div>
+    </div>
+
     <div id="ios-hint" class="ios-hint hidden">
       <div>
         <b>Полный экран на iPhone</b>
@@ -78,7 +87,7 @@
   <!-- ==================== AR-СЦЕНА ==================== -->
   <a-scene
     id="scene"
-    mindar-image="imageTargetSrc: assets/targets/targets.mind?v=mx207195; autoStart: false; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; missTolerance: 10; warmupTolerance: 5; uiLoading: no; uiScanning: no; uiError: no;"
+    mindar-image="imageTargetSrc: assets/targets/targets.mind?v=mx20nd4t; autoStart: false; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.01; missTolerance: 10; warmupTolerance: 5; uiLoading: no; uiScanning: no; uiError: no;"
     color-space="sRGB"
     renderer="antialias: true; colorManagement: true; alpha: true; logarithmicDepthBuffer: false; maxCanvasWidth: 1920; maxCanvasHeight: 1920;"
     vr-mode-ui="enabled: false"
@@ -107,6 +116,6 @@
   <script src="vendor/aframe.min.js"></script>
   <script src="vendor/mindar-image-aframe.prod.js"></script>
 
-  <script type="module" src="js/app.js?v=mx207195"></script>
+  <script type="module" src="js/app.js?v=mx20nd4t"></script>
 </body>
 </html>
